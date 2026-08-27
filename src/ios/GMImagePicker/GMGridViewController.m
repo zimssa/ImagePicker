@@ -641,29 +641,10 @@ NSString * const GMGridViewCellIdentifier = @"GMGridViewCellIdentifier";
             
             //NSLog( @"reset all" );
             
-            UICollectionView *collectionView = self.collectionView;
-            
-            if (![collectionChanges hasIncrementalChanges] || [collectionChanges hasMoves]) {
-                // we need to reload all if the incremental diffs are not available
-                [collectionView reloadData];
-                
-            } else {
-                // if we have incremental diffs, tell the collection view to animate insertions and deletions
-                [collectionView performBatchUpdates:^{
-                    NSIndexSet *removedIndexes = [collectionChanges removedIndexes];
-                    if ([removedIndexes count]) {
-                        [collectionView deleteItemsAtIndexPaths:[removedIndexes aapl_indexPathsFromIndexesWithSection:0]];
-                    }
-                    NSIndexSet *insertedIndexes = [collectionChanges insertedIndexes];
-                    if ([insertedIndexes count]) {
-                        [collectionView insertItemsAtIndexPaths:[insertedIndexes aapl_indexPathsFromIndexesWithSection:0]];
-                    }
-                    NSIndexSet *changedIndexes = [collectionChanges changedIndexes];
-                    if ([changedIndexes count]) {
-                        [collectionView reloadItemsAtIndexPaths:[changedIndexes aapl_indexPathsFromIndexesWithSection:0]];
-                    }
-                } completion:NULL];
-            }
+            // 백그라운드에서 사진 삭제 후 복귀 시 removed/changed 인덱스를 같은 batch로
+            // 반영하면 NSInternalInconsistencyException으로 앱이 종료된다.
+            // 항상 전체 reload로 데이터소스와 화면을 일치시킨다.
+            [self.collectionView reloadData];
             
             [self resetCachedAssets];
         }
